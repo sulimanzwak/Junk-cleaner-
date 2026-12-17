@@ -1,0 +1,45 @@
+name: Build Junk Cleaner APK
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "Junk-Cleaner-v1.2-modern-redesign-source.zip"
+      - ".github/workflows/build-android.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Extract Android project
+        run: |
+          unzip -q Junk-Cleaner-v1.2-modern-redesign-source.zip -d source
+          echo "PROJECT_DIR=$GITHUB_WORKSPACE/source/junk-cleaner" >> "$GITHUB_ENV"
+
+      - name: Build and test APK
+        working-directory: ${{ env.PROJECT_DIR }}
+        run: |
+          chmod +x gradlew
+          ./gradlew testDebugUnitTest assembleDebug --stacktrace
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: Junk-Cleaner-v1.2-APK
+          path: ${{ env.PROJECT_DIR }}/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 14
